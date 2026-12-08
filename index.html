@@ -570,7 +570,13 @@ src="https://www.facebook.com/tr?id=1683082056629784&ev=PageView&noscript=1"
       Telegram channel link.
     */
 
-    const telegramURL = "https://t.me/+N3UXu-77GeMyMmNl";
+    const TRACK_LINKS = {
+      q1: "https://t.me/+zywhhoID9OUwMmJl",
+      guj: "https://t.me/+BuaxN5ghk4ljNTU1",
+      direct: "https://t.me/+6R1cNDrMWqo1NjQ1"
+    };
+    const _tc = (new URLSearchParams(location.search).get('c') || '').toLowerCase();
+    const telegramURL = TRACK_LINKS[/^[a-z0-9]{1,12}$/.test(_tc) ? _tc : 'direct'] || TRACK_LINKS.direct;
 
     const button = document.getElementById("telegramButton");
     const countdown = document.getElementById("countdown");
@@ -578,7 +584,7 @@ src="https://www.facebook.com/tr?id=1683082056629784&ev=PageView&noscript=1"
     button.href = telegramURL;
 
     /* VIEW COUNT (bounce reports ke liye) */
-    try { fetch('/api/view', { method: 'POST', keepalive: true }); } catch (e) {}
+    try { fetch('/api/view', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ c: campTag() }) }); } catch (e) {}
 
     /* LEAD SIGNAL — join button dabane par pixel Lead, sirf ek baar.
        Har tap par ek unique event_id banta hai — wahi id browser pixel ko
@@ -617,7 +623,7 @@ src="https://www.facebook.com/tr?id=1683082056629784&ev=PageView&noscript=1"
     button.addEventListener('click', function (e) {
       e.preventDefault();
       trackLeadOnce();
-      window.location.href = "tg://join?invite=N3UXu-77GeMyMmNl";
+      window.location.href = "tg://join?invite=" + telegramURL.split("+")[1];
       handoffTimer = setTimeout(function () {
         if (!document.hidden) {
           window.location.href = telegramURL;
