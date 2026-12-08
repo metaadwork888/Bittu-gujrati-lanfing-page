@@ -580,12 +580,32 @@ src="https://www.facebook.com/tr?id=1683082056629784&ev=PageView&noscript=1"
     /* VIEW COUNT (bounce reports ke liye) */
     try { fetch('/api/view', { method: 'POST', keepalive: true }); } catch (e) {}
 
-    /* LEAD SIGNAL — join button dabane par pixel Lead, sirf ek baar */
+    /* LEAD SIGNAL — join button dabane par pixel Lead, sirf ek baar.
+       Har tap par ek unique event_id banta hai — wahi id browser pixel ko
+       aur tap ping ke saath server (CAPI) ko jati hai, taaki Meta dono ko
+       ek hi Lead gine (dedup). */
     var leadFired = false;
+    function campTag() {
+      var c = (new URLSearchParams(location.search).get('c') || '').toLowerCase();
+      return /^[a-z0-9]{1,12}$/.test(c) ? c : 'direct';
+    }
+    function cookieVal(name) {
+      var m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+      return m ? decodeURIComponent(m[1]) : '';
+    }
     function trackLeadOnce() {
       if (leadFired) return;
       leadFired = true;
-      try { fbq('track', 'Lead'); } catch (e) {}
+      var eid = 'lead-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+      try { fbq('track', 'Lead', {}, { eventID: eid }); } catch (e) {}
+      try {
+        fetch('/api/tap?c=' + encodeURIComponent(campTag()), {
+          method: 'POST',
+          keepalive: true,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ event_id: eid, fbp: cookieVal('_fbp'), fbc: cookieVal('_fbc') })
+        });
+      } catch (e) {}
     }
     button.addEventListener('touchstart', trackLeadOnce, { passive: true });
     button.addEventListener('mousedown', trackLeadOnce);
